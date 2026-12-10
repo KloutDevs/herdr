@@ -370,3 +370,13 @@ herdr pane read w1:p1 --source recent --lines 50
 ```
 
 If integration state looks wrong, first confirm the agent is running inside Herdr and that the relevant hook or plugin was installed for the same user account.
+
+## Jcode
+
+```bash
+herdr integration install jcode
+```
+
+Jcode needs no hook or plugin. Inside a Herdr pane its TUI reports `idle` and `working`, the session id and its `jcode --resume` command through `herdr pane report-agent` (source `jcode`) and releases the pane when it quits. Herdr recognises Jcode as the `jcode` agent, including its release binaries (`jcode-linux-x86_64.bin` and similar), so `herdr agent prompt` and `herdr agent send-keys` reach it.
+
+The install command only checks that `jcode` is on `PATH` and prints what it found; it writes nothing, and `herdr integration uninstall jcode` has nothing to remove. Sessions started before upgrading Herdr keep working after Herdr restarts and reports again. Give the pane a name with `herdr agent rename` before sending prompts to it by name.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- Jcode is a known agent. `herdr agent prompt`, `send-keys` and the named-agent commands now work in panes running Jcode, which reports its own state, session id and resume command to Herdr. Jcode release binaries (`jcode-<os>-<arch>[.bin]`) are recognised by process name.
+- `herdr integration install jcode` (experimental) checks that Jcode is installed and explains that its reporting is built in; `herdr integration status` lists it. Nothing is written to Jcode's config.
+
 ## [0.9.5] - 2026-10-14
 
 This is a hotfix release for v0.9.4. See the v0.9.4 notes for the full feature release: https://github.com/herdrdev/herdr/releases/tag/v0.9.4
