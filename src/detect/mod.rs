@@ -72,10 +72,11 @@ pub enum Agent {
     Letta,
     Maki,
     Muse,
+    Jcode,
 }
 
 impl Agent {
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::Pi,
         Self::Claude,
         Self::Codex,
@@ -100,6 +101,7 @@ impl Agent {
         Self::Letta,
         Self::Maki,
         Self::Muse,
+        Self::Jcode,
     ];
 
     pub const SCREEN_MANIFEST_AGENTS: [Self; 22] = [
@@ -154,6 +156,7 @@ pub fn agent_label(agent: Agent) -> &'static str {
         Agent::Letta => "letta",
         Agent::Maki => "maki",
         Agent::Muse => "muse",
+        Agent::Jcode => "jcode",
     }
 }
 
@@ -189,6 +192,7 @@ pub fn interactive_agent_executable(agent: Agent) -> &'static str {
         Agent::Letta => "letta",
         Agent::Maki => "maki",
         Agent::Muse => "muse",
+        Agent::Jcode => "jcode",
     }
 }
 
@@ -229,7 +233,9 @@ fn lookup_agent(name: &str) -> Option<Agent> {
         "letta" | "letta-code" | "letta code" => Some(Agent::Letta),
         "maki" => Some(Agent::Maki),
         "muse" | "muse-code" | "muse-cli" => Some(Agent::Muse),
+        "jcode" => Some(Agent::Jcode),
         _ if is_muse_versioned_binary(name) => Some(Agent::Muse),
+        _ if is_jcode_release_binary(name) => Some(Agent::Jcode),
         _ => None,
     }
 }
@@ -245,6 +251,19 @@ fn is_muse_versioned_binary(name: &str) -> bool {
     path_basename(name)
         .strip_prefix("muse-bin-")
         .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+}
+
+/// Jcode release builds are named `jcode-<os>-<arch>[.bin]` (for example
+/// `jcode-linux-x86_64.bin` under `~/.jcode/builds/versions/<v>/`), so the
+/// running process carries that name instead of a bare `jcode`.
+fn is_jcode_release_binary(name: &str) -> bool {
+    path_basename(name)
+        .strip_prefix("jcode-")
+        .is_some_and(|rest| {
+            ["linux-", "macos-", "darwin-", "windows-"]
+                .iter()
+                .any(|os| rest.starts_with(os))
+        })
 }
 
 /// Identify which agent is running from the process name.
@@ -343,6 +362,9 @@ pub(crate) fn full_lifecycle_hook_authority(source: &str, agent_label: &str) -> 
             | ("herdr:opencode", "opencode")
             | ("herdr:kilo", "kilo")
             | ("herdr:kimi", "kimi")
+            | ("herdr:jcode", "jcode")
+            // Jcode's built-in Herdr reporter (crates/jcode-tui/src/tui/herdr.rs).
+            | ("jcode", "jcode")
     )
 }
 
@@ -1117,6 +1139,7 @@ mod tests {
             (Agent::Letta, "letta"),
             (Agent::Maki, "maki"),
             (Agent::Muse, "muse"),
+            (Agent::Jcode, "jcode"),
         ];
         assert_eq!(expected.len(), Agent::ALL.len());
         for (agent, executable) in expected {
@@ -1130,6 +1153,21 @@ mod tests {
         assert_eq!(parse_canonical_agent_label("Pi"), None);
         assert_eq!(parse_canonical_agent_label(" pi "), None);
         assert_eq!(parse_canonical_agent_label("opencode.exe"), None);
+    }
+
+    #[test]
+    fn jcode_is_recognised_by_label_and_release_binary_name() {
+        assert_eq!(parse_agent_label("jcode"), Some(Agent::Jcode));
+        assert_eq!(identify_agent("jcode"), Some(Agent::Jcode));
+        assert_eq!(
+            identify_agent("/home/u/.jcode/builds/versions/1.5.0/jcode-linux-x86_64.bin"),
+            Some(Agent::Jcode)
+        );
+        assert_eq!(identify_agent("jcode-macos-aarch64"), Some(Agent::Jcode));
+        assert_eq!(identify_agent("jcode-helper"), None);
+        assert!(full_lifecycle_hook_authority("herdr:jcode", "jcode"));
+        assert!(full_lifecycle_hook_authority("jcode", "jcode"));
+        assert!(!Agent::SCREEN_MANIFEST_AGENTS.contains(&Agent::Jcode));
     }
 
     #[test]
